@@ -1,0 +1,44 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: dentaldb-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-dentaldb_local_root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-DentalDB}
+      MYSQL_USER: ${MYSQL_USER:-dentaldb_reader}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-dentaldb_local_pass}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - ./sql/1_dentaldb_schema.sql:/docker-entrypoint-initdb.d/01_dentaldb_schema.sql:ro
+      - ./sql/2_showcase_seed_sample.sql:/docker-entrypoint-initdb.d/02_showcase_seed_sample.sql:ro
+      - dentaldb_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-dentaldb_local_root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongodb:
+    image: mongo:7
+    container_name: dentaldb-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-dentaldb_admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-dentaldb_local_mongo}
+      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-DentalDB}
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - ./mongodb/init/01_dentaldb_collections_and_validators.js:/docker-entrypoint-initdb.d/01_dentaldb_collections_and_validators.js:ro
+      - dentaldb_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  dentaldb_mysql_data:
+  dentaldb_mongo_data:
